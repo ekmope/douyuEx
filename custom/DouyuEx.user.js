@@ -2380,7 +2380,8 @@ async function doLoopBarrage() {
         if (barrageColorOffset > barrageColorLength) barrageColorOffset = 0;
     }
     if (true == document.getElementById("bloop__checkbox_random").checked) barrageOffset = Math.floor(Math.random() * barrageArr.length);
-    sendBarrage(barrageArr[barrageOffset]);
+    const barrageText = String(barrageArr[barrageOffset] || "").trim();
+    if (barrageText) sendBarrage(barrageText);
     if (true != document.getElementById("bloop__checkbox_random").checked) {
         barrageOffset++;
         if (barrageOffset > barrageArr.length - 1) barrageOffset = 0;
@@ -4531,7 +4532,7 @@ function initKillP2P() {
 }
 
 function killP2P() {
-    let funNameList = [ "RTCPeerConnection", "webkitRTCPeerConnection", "mozRTCPeerConnection", "msRTCPeerConnectio" ];
+    let funNameList = [ "RTCPeerConnection", "webkitRTCPeerConnection", "mozRTCPeerConnection", "msRTCPeerConnection" ];
     funNameList.forEach(name => {
         if ("undefined" === typeof unsafeWindow.RTCPeerConnection) unsafeWindow.RTCPeerConnection = unsafeWindow[name];
         if ("undefined" !== typeof unsafeWindow[name]) unsafeWindow[name] = MyPeerConnection;
@@ -4637,7 +4638,6 @@ function ExpandTool_RedPacket_Room_Set() {
 }
 
 function initPkg_ExpandTool_TabSwitch() {
-    enableIgnoreAutoPause();
     ExpandTool_TabSwitch_insertDom();
     ExpandTool_TabSwitch_insertFunc();
     initPkg_ExpandTool_TabSwitch_Set();
@@ -4691,6 +4691,7 @@ function initPkg_ExpandTool_TabSwitch_Set() {
 }
 
 function enableTabSwitch() {
+    enableIgnoreAutoPause();
     Object.defineProperty(document, "hidden", {
         value: false,
         writable: false
@@ -5503,11 +5504,10 @@ function MonthCost_updateCost() {
     let timeDiff = 1;
     let tmpCost = 0;
     let tmpTypeDetail = [];
-    let now = new Date().getDate();
     let storage = MonthCost_getData();
     if (my_uid in storage) {
         let item = storage[my_uid];
-        timeDiff = Math.abs(now - new Date(item.updateTime).getDate());
+        timeDiff = Math.floor(Math.abs(Date.now() - new Date(item.updateTime).getTime()) / 864e5);
         tmpCost = item.monthCost;
         tmpTypeDetail = item.typeDetail || [];
         let moneyDom = MonthCost_getMoneyDom();
@@ -10863,6 +10863,7 @@ function initPkg_VideoTools_Filter_Func() {
     document.getElementById("filter__panorama").addEventListener("click", () => {
         let tmp = document.getElementById("ex-panorama");
         if (tmp) {
+            panoramaAnimToken++;
             tmp.remove();
             panorama = null;
         } else {
@@ -10927,11 +10928,15 @@ function resetVideoFilter() {
     liveVideoNode.playbackRate = 1;
 }
 
-function panoramaAnimation(panorama) {
-    requestAnimationFrame(() => {
-        panoramaAnimation(panorama);
-    });
-    panorama.update();
+let panoramaAnimToken = 0;
+
+function panoramaAnimation(target) {
+    const token = ++panoramaAnimToken;
+    (function loop() {
+        if (token !== panoramaAnimToken || !target) return;
+        target.update();
+        requestAnimationFrame(loop);
+    })();
 }
 
 function setVideoFilter(style) {
@@ -11567,14 +11572,10 @@ function removeFollowRoom(rid) {
 class CClick {
     constructor(element) {
         const CONST_LONG_TIME = 700;
-        const CONST_DOUBLE_TIME = 0;
         this.func_click = null;
-        this.func_dbClick = null;
         this.func_longClick = null;
         let isLong = false;
-        let timer_long;
-        let clickTimes = 0;
-        let timer_db;
+        let timer_long = null;
         element.onmousedown = event => {
             if (0 !== event.button) return;
             isLong = false;
@@ -11585,27 +11586,13 @@ class CClick {
         };
         element.onmouseup = event => {
             if (0 !== event.button) return;
-            if (false == isLong) {
-                clearTimeout(timer_long);
-                clickTimes++;
-                if (clickTimes >= 2) {
-                    clearTimeout(timer_db);
-                    clickTimes = 0;
-                    if (null !== this.func_dbClick) this.func_dbClick(event);
-                    return;
-                }
-                timer_db = setTimeout(() => {
-                    clickTimes = 0;
-                    if (null !== this.func_click) this.func_click(event);
-                }, CONST_DOUBLE_TIME);
-            }
+            if (isLong) return;
+            clearTimeout(timer_long);
+            if (null !== this.func_click) this.func_click(event);
         };
     }
     click(callback) {
         this.func_click = callback;
-    }
-    dbClick(callback) {
-        this.func_dbClick = callback;
     }
     longClick(callback) {
         this.func_longClick = callback;
