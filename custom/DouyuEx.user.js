@@ -1842,10 +1842,6 @@ function formatSeconds2(value) {
     return value;
 }
 
-async function verifyFans(room_id, level) {
-    return true;
-}
-
 function getStrMiddle(str, before, after) {
     let m = str.match(new RegExp(before + "(.*?)" + after));
     return m ? m[1] : false;
@@ -2442,7 +2438,7 @@ function initPkg_BarrageLoop_Func() {
         let index = select_bloop.options[select_bloop.selectedIndex];
         if (!index) return;
         let text = index.text;
-        barrageOptions = barrageOptions.filter(item => item === text);
+        barrageOptions = barrageOptions.filter(item => item !== text);
         select_bloop.options.remove(select_bloop.selectedIndex);
         saveData_BarrageLoop();
     });
@@ -2886,13 +2882,16 @@ function initPkg_DanmakuCollect() {
     initPkg_DanmakuCollect_Dom();
     const textarea = document.getElementsByClassName("ChatSend-txt")[0];
     const collectButton = document.getElementsByClassName("ChatBarrageCollect")[0];
-    textarea.addEventListener("keyup", () => {
-        const length = "string" === typeof textarea.value ? textarea.value.length : textarea.innerText.length;
-        if (length > 25) collectButton.style.display = "none"; else collectButton.style.display = "";
-    });
-    document.getElementsByClassName("ChatSend-button")[0].addEventListener("click", () => {
-        collectButton.style.display = "";
-    });
+    if (textarea && collectButton) {
+        textarea.addEventListener("keyup", () => {
+            const length = "string" === typeof textarea.value ? textarea.value.length : textarea.innerText.length;
+            if (length > 25) collectButton.style.display = "none"; else collectButton.style.display = "";
+        });
+        const sendButton = document.getElementsByClassName("ChatSend-button")[0];
+        if (sendButton) sendButton.addEventListener("click", () => {
+            collectButton.style.display = "";
+        });
+    }
     responseHook((url, text) => {
         if (url.includes(`bulletscreen/query`)) {
             let obj = JSON.parse(text);
@@ -4564,18 +4563,11 @@ function ExpandTool_RedPacket_Room_insertDom() {
 
 function ExpandTool_RedPacket_Room_insertFunc() {
     document.getElementById("extool__redpacekt_room_start").addEventListener("click", function() {
-        verifyFans("5189167", 6).then(r => {
-            if (true == r) {
-                let ischecked = document.getElementById("extool__redpacekt_room_start").checked;
-                if (true == ischecked) redpacket_room_timer = setInterval(() => {
-                    getRoomRedPacketsList(rid);
-                }, 6e4); else clearInterval(redpacket_room_timer);
-                saveData_RedPacket_Room();
-            } else {
-                document.getElementById("extool__redpacekt_room_start").checked = false;
-                showMessage("本功能需拥有6级歆崽粉丝牌(5189167)才可使用", "error");
-            }
-        });
+        let ischecked = document.getElementById("extool__redpacekt_room_start").checked;
+        if (true == ischecked) redpacket_room_timer = setInterval(() => {
+            getRoomRedPacketsList(rid);
+        }, 6e4); else clearInterval(redpacket_room_timer);
+        saveData_RedPacket_Room();
     });
 }
 
@@ -4640,15 +4632,7 @@ function ExpandTool_RedPacket_Room_Set() {
     let ret = localStorage.getItem("ExSave_RedPacket_Room");
     if (null != ret) {
         let retJson = JSON.parse(ret);
-        if (true == retJson.isGetRedPacket) verifyFans("5189167", 6).then(r => {
-            if (true == r) document.getElementById("extool__redpacekt_room_start").click(); else {
-                let data = {
-                    isGetRedPacket: false
-                };
-                localStorage.setItem("ExSave_RedPacket_Room", JSON.stringify(data));
-                showMessage("本功能需拥有6级歆崽粉丝牌(5189167)才可使用", "error");
-            }
-        });
+        if (true == retJson.isGetRedPacket) document.getElementById("extool__redpacekt_room_start").click();
     }
 }
 
@@ -4765,19 +4749,12 @@ function ExpandTool_Treasure_insertDom() {
 
 function ExpandTool_Treasure_insertFunc() {
     document.getElementById("extool__treasure_start").addEventListener("click", function() {
-        verifyFans("5189167", 9).then(r => {
-            if (true == r) {
-                let ischecked = document.getElementById("extool__treasure_start").checked;
-                if (true == ischecked) {
-                    isGetTreasure = true;
-                    getTreasure_Existing();
-                } else isGetTreasure = false;
-                saveData_Treasure();
-            } else {
-                document.getElementById("extool__treasure_start").checked = false;
-                showMessage("本功能需拥有9级歆崽粉丝牌(5189167)才可使用", "error");
-            }
-        });
+        let ischecked = document.getElementById("extool__treasure_start").checked;
+        if (true == ischecked) {
+            isGetTreasure = true;
+            getTreasure_Existing();
+        } else isGetTreasure = false;
+        saveData_Treasure();
     });
 }
 
@@ -4795,16 +4772,8 @@ function ExpandTool_Treasure_Set() {
     let ret = localStorage.getItem("ExSave_Treasure");
     if (null != ret) {
         let retJson = JSON.parse(ret);
-        if ("treasureDelay" in retJson == true) document.getElementById("extool__treasure_delay").value = retJson.treasureDelay; else document.getElementById("extool__treasure_delay").value = "3200";
-        if (true == retJson.isGetTreasure) verifyFans("5189167", 9).then(r => {
-            if (true == r) document.getElementById("extool__treasure_start").click(); else {
-                let data = {
-                    isGetTreasure: false
-                };
-                localStorage.setItem("ExSave_Treasure", JSON.stringify(data));
-                showMessage("本功能需拥有9级歆崽粉丝牌(5189167)才可使用", "error");
-            }
-        });
+        if ("treasureDelay" in retJson == true) document.getElementById("extool__treasure_delay").value = retJson.treasureDelay;
+        if (true == retJson.isGetTreasure) document.getElementById("extool__treasure_start").click();
     }
 }
 
@@ -5943,7 +5912,11 @@ function setNightModeIframe() {
 }
 
 function cancelNightModeIframe() {
-    StyleHook_removeIframe(document.getElementsByClassName("BottomGroup")[0].getElementsByTagName("iframe")[0].contentWindow.document, "Ex_Style_NightModeIframe");
+    const group = document.getElementsByClassName("BottomGroup")[0];
+    if (!group) return;
+    const iframe = group.getElementsByTagName("iframe")[0];
+    if (!iframe || !iframe.contentWindow) return;
+    StyleHook_removeIframe(iframe.contentWindow.document, "Ex_Style_NightModeIframe");
 }
 
 var videoPlayerArr = [];
@@ -6147,6 +6120,11 @@ function createNewVideo_Douyu(id, rid) {
     });
 }
 
+function destroyVideoPlayer(id) {
+    const player = videoPlayerArr[id];
+    if (player && "function" === typeof player.destroy) player.destroy();
+}
+
 function setElementFunc_Douyu(id, rid) {
     let box = document.getElementById("exVideoDiv" + String(id));
     let exVideoPlayer = document.getElementById("exVideoPlayer" + String(id));
@@ -6175,19 +6153,19 @@ function setElementFunc_Douyu(id, rid) {
     let exVideoClose = document.getElementById("exVideoClose" + String(id));
     exVideoQn.onchange = function() {
         getRealLive_Douyu(rid, true, false, exVideoQn.value, lurl => {
-            videoPlayerArr[id].destroy();
+            destroyVideoPlayer(id);
             setElementVideo(id, lurl);
         });
     };
     exVideoCDN.onchange = function() {
         getRealLive_Douyu(rid, true, false, exVideoQn.value, lurl => {
-            videoPlayerArr[id].destroy();
+            destroyVideoPlayer(id);
             setElementVideo(id, lurl);
         });
     };
     exVideoClose.onclick = function() {
         originVideo.style.display = "block";
-        videoPlayerArr[id].destroy();
+        destroyVideoPlayer(id);
         exVideoPlayer.remove();
         box.remove();
     };
@@ -6303,19 +6281,19 @@ function setElementFunc_Bilibili(id, rid) {
     let originVideo = document.getElementById("__video2");
     exVideoQn.onchange = function() {
         getRealLive_Bilibili(rid, exVideoQn.value, exVideoCDN.value, lurl => {
-            videoPlayerArr[id].destroy();
+            destroyVideoPlayer(id);
             setElementVideo(id, lurl);
         });
     };
     exVideoCDN.onchange = function() {
         getRealLive_Bilibili(rid, exVideoQn.value, exVideoCDN.value, lurl => {
-            videoPlayerArr[id].destroy();
+            destroyVideoPlayer(id);
             setElementVideo(id, lurl);
         });
     };
     exVideoClose.onclick = function() {
         originVideo.style.display = "block";
-        videoPlayerArr[id].destroy();
+        destroyVideoPlayer(id);
         exVideoPlayer.remove();
         box.remove();
     };
@@ -6404,13 +6382,13 @@ function setElementFunc_Huya(id, rid) {
                 showMessage(msg, "error");
                 return;
             }
-            videoPlayerArr[id].destroy();
+            destroyVideoPlayer(id);
             setElementVideo(id, lurl);
         });
     };
     exVideoClose.onclick = function() {
         originVideo.style.display = "block";
-        videoPlayerArr[id].destroy();
+        destroyVideoPlayer(id);
         exVideoPlayer.remove();
         box.remove();
     };
@@ -6471,7 +6449,7 @@ function setElementFunc_iframe(id) {
     let box = document.getElementById("exVideoDiv" + String(id));
     let exVideoClose = document.getElementById("exVideoClose" + String(id));
     exVideoClose.onclick = function() {
-        videoPlayerArr[id].destroy();
+        destroyVideoPlayer(id);
         box.remove();
     };
     box.onclick = function(e) {
@@ -6533,7 +6511,7 @@ function setElementFunc_Stream(id) {
     let originVideo = document.getElementById("__video2");
     exVideoClose.onclick = function() {
         originVideo.style.display = "block";
-        videoPlayerArr[id].destroy();
+        destroyVideoPlayer(id);
         exVideoPlayer.remove();
         box.remove();
     };
@@ -7825,7 +7803,7 @@ function getLocalRepeatedDanmakuSeconds() {
     const saved = localStorage.getItem("ExSave_repeatedDanmakuSeconds");
     if (saved) {
         const value = parseInt(saved);
-        if (!isNaN(value) && value >= 1 && value <= 60) return value;
+        if (!isNaN(value) && value >= 1 && value <= 300) return value;
     }
     return 5;
 }
