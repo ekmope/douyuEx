@@ -12816,7 +12816,6 @@ class Ex_WebSocket_UnLogin {
     }
 }
 
-
 /* ==================== 移植自 DouyuEX精简版 1.5.8 ==================== */
 
 function initPkg_BarrageResize() {
