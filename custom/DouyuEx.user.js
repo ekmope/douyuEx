@@ -3959,21 +3959,19 @@ function initPkg_ExpandTool_HighestVideoQuality_Set() {
  */
 
 const EX_QUALITY = {
-    SEL_MARK: '[value^="画质"]',
-    SEL_ROW: '[class*="tipItem-"]',
-    SEL_TEXT: '[class*="text-"]',
-    SEL_PANEL: '[class*="tip-"]',
-
-    BOOT_INTERVAL: 400,
-    BOOT_TTL: 300000,
-    HUNT_INTERVAL: 250,
-    HUNT_TTL: 30000,
-    CLICKS_PER_ROUND: 5,
-    OPEN_ATTEMPTS: 8,
+    MARK: '[value^="画质"]',
+    ROW: '[class*="tipItem-"]',
+    PANEL: '[class*="tip-"]',
+    OPENER: '[class*="text-"]',
+    NOISE: /线路|增强|开启|关闭|开关|画质/,
+    BOOT_TTL: 90000,
+    HUNT_INTERVAL: 400,
     CLICK_GAP: 1200,
     OPEN_GAP: 700,
     CONFIRM_STABLE: 800,
-    MAX_ROUNDS_TOTAL: 6,
+    CLICKS_PER_ROUND: 5,
+    OPEN_ATTEMPTS: 6,
+    MAX_ROUNDS: 6,
     WATCH_INTERVAL: 4000
 };
 
@@ -3982,347 +3980,169 @@ function initHighestVideoQuality() {
 }
 
 function highestVideoQuality() {
-    if (window.__exQualityEngine) return;          // 单例：提前启动与 init() 不会各起一套
+    if (window.__exQualityEngine) return;
     window.__exQualityEngine = true;
 
     const C = EX_QUALITY;
-    const log = msg => console.info(`[DouyuEx 最高画质] ${msg}`);
+    const log = msg => {
+        if (window.__exQualityDebug) console.info("[DouyuEx 最高画质] " + msg);
+    };
+    const norm = text => String(text || "").replace(/\s+/g, "").replace(/钻粉$/, "").replace(/60帧/g, "60").replace(/FPS/gi, "");
 
-    let state = "boot";
-    let bootTimer = null, huntTimer = null, watchTimer = null, observer = null;
-    let root = null, ownedRow = null, pending = false;
-    let rounds = 0, clicks = 0, opens = 0, totalRounds = 0;
-    let lastClick = 0, lastOpen = 0, deadline = 0, stableSince = 0;
-    let wanted = "", structure = "-";
+    let stopped = false;
+    let state = "idle";
+    let huntTimer = null;
+    let watchTimer = null;
+    let rounds = 0;
+    let clicks = 0;
+    let opens = 0;
+    let lastClick = 0;
+    let lastOpen = 0;
+    let stableSince = 0;
+    let wanted = "";
+    let ownedPanel = null;
+    const deadline = Date.now() + C.BOOT_TTL;
 
-    /* ---------- 文本与识别 ---------- */
-
-    // 归一化：空白 / 钻粉后缀 / 帧率写法（"60帧"→"60"，"FPS"→""）
-    function norm(text) {
-        return String(text || "")
-            .replace(/\s+/g, "")
-            .replace(/钻粉$/, "")
-            .replace(/(\d+)\s*帧/g, "$1")
-            .replace(/FPS/gi, "");
+    function currentVideo() {
+        return document.getElementById("__video2") || document.querySelector(".layout-Player-videoEntity video");
     }
-
-    // 仅用于"这像不像画质标签"，不参与排序。
-    function qualityScore(text) {
-        const t = norm(text).toUpperCase();
-        if (!t) return 0;
-        let score = 0;
-        if (/\d+M/.test(t)) score += 10;
-        if (/\d{3,4}P/.test(t)) score += 10;
-        if (/原画|超清|高清|标清|流畅|普清/.test(t)) score += 10;
-        if (/4K|2K|8K|HDR|杜比/.test(t)) score += 10;
-        return score;
+    function currentRow() {
+        const mark = document.querySelector(C.MARK);
+        if (!mark) return null;
+        return mark.closest(C.ROW) || mark.parentElement;
     }
-
-    // 线路、画质增强开关等非画质项，必须排除，否则会被当成"最高画质"点掉。
-    function isNoise(text) {
-        return /线路|增强|开启|关闭|开关|画质/.test(norm(text));
+    function rowPanel(row) {
+        return row ? row.closest(C.PANEL) : null;
     }
-
-    function isRealOption(el) {
-        return !isNoise(el.textContent);
-    }
-
-    /* ---------- DOM ---------- */
-
-    function playerRoot() {
-        return document.querySelector("#js-player-main")
-            || document.querySelector(".room-Player-Box")
-            || document.querySelector(".layout-Player-video")
-            || document.body;
-    }
-
-    function marker() {
-        return (root || playerRoot()).querySelector(C.SEL_MARK);
-    }
-
-    function rowOf(m) {
-        return m.closest(C.SEL_ROW) || m.parentElement;
-    }
-
-    function isDisabled(el) {
-        return el.matches('[disabled], [aria-disabled="true"], [data-disabled="true"]')
-            || /(^|[\s-])disabled/i.test(el.className);
-    }
-
-    function isSelected(el) {
-        return !!el && ([...el.classList].some(c => c.startsWith("selected")) ||
-            el.getAttribute("aria-selected") === "true");
-    }
-
-    function groupsIn(scope) {
-        return [...scope.querySelectorAll("ul")]
-            .map(ul => [...ul.children].filter(el => el.tagName === "LI" && (el.textContent || "").trim()))
-            .filter(g => g.length);
-    }
-
-    // 结构自适应地取出"画质选项列表"：
-    //   1) 本行的 ul>li（最常见）
-    //   2) 画质面板内的 ul>li（选项挂在兄弟容器里）
-    //   3) 父节点内的 ul>li
-    //   4) 非 ul 结构：role=option / *item* 叶子节点（部分直播间为 div 平铺）
-    function qualityOptions(row) {
+    function rowOptions(row) {
         if (!row) return [];
-        const scopes = [row];
-        const panel = row.closest(C.SEL_PANEL);
-        if (panel && panel !== row) scopes.push(panel);
-        if (row.parentElement) scopes.push(row.parentElement);
-
-        for (const scope of scopes) {
-            const groups = groupsIn(scope);
-            if (!groups.length) continue;
-            const known = groups.filter(g => g.some(el => qualityScore(el.textContent) > 0));
-            const pool = known.length ? known : groups;
-            const ranked = pool
-                .map(g => ({ g, line: isNoise(g[0].textContent) ? 0 : 1, n: g.length }))
-                .sort((a, b) => b.line - a.line || b.n - a.n);
-            if (!isNoise(ranked[0].g[0].textContent)) return ranked[0].g;
-        }
-
-        const cands = [...row.querySelectorAll('[role="option"], [class*="item"]')]
-            .filter(el => !el.children.length && (el.textContent || "").trim() && !isNoise(el.textContent));
-        if (cands.length) return cands;
-        return [];
-    }
-
-    // 站点按画质降序排列：最顶端即最高画质；首项不可选时顺序降级。
-    function pickBest(row) {
-        const usable = qualityOptions(row).filter(el => isRealOption(el) && !isDisabled(el));
-        return usable.length ? usable[0] : null;
-    }
-
-    function seenLabel(m) {
-        const box = m.closest(C.SEL_TEXT);
-        const node = box && box !== m && !box.querySelector("ul") ? box : m.nextElementSibling;
-        return node ? norm(node.textContent).replace(/画质/, "") : "";
-    }
-
-    function openerOf(row, m) {
-        const box = m.closest(C.SEL_TEXT);
-        if (box && box !== m) return box;
-        const cand = [...row.querySelectorAll(C.SEL_TEXT)]
-            .find(el => !el.querySelector("ul") && !/textLabel/i.test(el.className));
-        return cand || m;
-    }
-
-    /* ---------- 面板 ---------- */
-
-    function closePanel() {
-        const row = ownedRow;
-        ownedRow = null;
-        if (!row || !row.isConnected || row.matches(":hover")) return;
-        const panel = row.querySelector(C.SEL_PANEL);
-        if (!panel || panel.offsetParent === null) return;
-        const m = row.querySelector(C.SEL_MARK);
-        if (m) openerOf(row, m).click();
-    }
-
-    // 模拟指针悬停：部分直播间只在 mouseenter/mouseover 时渲染选项。
-    function firePointer(el) {
-        if (!el) return;
-        const r = el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 1, top: 1, width: 2, height: 2 };
-        const clientX = Math.max(1, Math.round(r.left + r.width / 2));
-        const clientY = Math.max(1, Math.round(r.top + r.height / 2));
-        for (const type of ["mouseover", "mouseenter", "mousemove"]) {
-            el.dispatchEvent(new MouseEvent(type, {
-                bubbles: type !== "mouseenter", cancelable: true, view: window, clientX, clientY
-            }));
-        }
-    }
-
-    // 交替使用两种打开模型：奇数次悬停，偶数次点击。
-    function openPanel(row, m) {
-        const opener = openerOf(row, m) || m;
-        const attempt = opens++;
-        if (attempt % 2 === 0) {
-            firePointer(opener);
-            firePointer(m);
-            log(`选项未渲染，模拟悬停展开（第 ${attempt + 1} 次）`);
-        } else {
-            opener.click();
-            log(`选项未渲染，模拟点击展开（第 ${attempt + 1} 次）`);
-        }
-        setTimeout(() => { if (state === "hunt") check(); }, 120);
-    }
-
-    /* ---------- 状态机 ---------- */
-
-    function clearHunt() {
-        if (huntTimer !== null) { clearInterval(huntTimer); huntTimer = null; }
-    }
-
-    function toBoot() {
-        clearHunt();
-        if (bootTimer !== null) clearInterval(bootTimer);
-        state = "boot";
-        const bootDeadline = Date.now() + C.BOOT_TTL;
-        bootTimer = setInterval(() => {
-            const m = marker();
-            if (!m) {
-                if (Date.now() > bootDeadline) toGiveUp("等待画质控件超时，本页面放弃自动切换");
-                return;
-            }
-            clearInterval(bootTimer); bootTimer = null;
-            toHunt("检测到画质控件");
-        }, C.BOOT_INTERVAL);
-    }
-
-    function toHunt(reason) {
-        if (state === "gaveup") return;
-        if (totalRounds >= C.MAX_ROUNDS_TOTAL) return toGiveUp("重试轮次用尽，保持当前画质");
-
-        state = "hunt";
-        rounds++; totalRounds++;
-        clicks = 0; opens = 0; wanted = ""; stableSince = 0;
-        deadline = Date.now() + C.HUNT_TTL;
-
-        if (huntTimer !== null) clearInterval(huntTimer);
-        huntTimer = setInterval(check, C.HUNT_INTERVAL);
-
-        if (observer) observer.disconnect();
-        observer = new MutationObserver(() => {
-            if (state !== "hunt" || pending) return;
-            pending = true;
-            setTimeout(() => { pending = false; check(); }, 60);
+        const scope = row.closest(C.PANEL) || row.parentElement || row;
+        return Array.prototype.filter.call(scope.querySelectorAll("ul > li"), function(item) {
+            const text = (item.textContent || "").trim();
+            return !!text && !C.NOISE.test(text) && !item.matches("[disabled], [aria-disabled='true']");
         });
-        observer.observe(root || playerRoot(), { childList: true, subtree: true });
-
-        log(`${reason}（第 ${rounds} 轮）`);
-        check();
     }
-
-    function toConfirm(label) {
-        clearHunt();
-        if (observer) { observer.disconnect(); observer = null; }
-        closePanel();
-        state = "confirm";
-        log(`已确认最高画质：${label}（结构 ${structure}），转为低频看护`);
-
-        if (watchTimer !== null) clearInterval(watchTimer);
-        watchTimer = setInterval(() => {
-            const m = marker();
-            if (!m) return;
-            const best = pickBest(rowOf(m));
-            if (best && !isSelected(best)) {
-                log("检测到画质被重置或播放器重建，重新接管");
-                toHunt("看护发现回退");
+    function isSelected(item) {
+        return !!item && (/(^|[\s-])selected-/.test(item.className) || "true" === item.getAttribute("aria-selected"));
+    }
+    function panelOpener(panel) {
+        if (!panel) return null;
+        const parent = panel.parentElement;
+        const direct = parent ? parent.querySelector(":scope > " + C.OPENER) : null;
+        if (direct) return direct;
+        const prev = panel.previousElementSibling;
+        return prev && prev.matches(C.OPENER) ? prev : null;
+    }
+    function closeOwnedPanel() {
+        if (!ownedPanel || !ownedPanel.isConnected) return;
+        if (ownedPanel.matches(":hover")) return;
+        const opener = panelOpener(ownedPanel);
+        if (opener && "none" !== ownedPanel.style.display) opener.click();
+        ownedPanel = null;
+    }
+    function stop(reason) {
+        if (stopped) return;
+        stopped = true;
+        state = "gaveup";
+        clearInterval(huntTimer);
+        clearInterval(watchTimer);
+        closeOwnedPanel();
+        document.removeEventListener("click", onUserClick, true);
+        document.removeEventListener("playing", onPlaying, true);
+        window.removeEventListener("pagehide", onPageHide);
+        log("停止：" + reason);
+    }
+    function toWatch() {
+        state = "watch";
+        clearInterval(huntTimer);
+        huntTimer = null;
+        closeOwnedPanel();
+        log("已确认最高画质：" + wanted);
+        watchTimer = setInterval(function() {
+            if (stopped) return;
+            const options = rowOptions(currentRow());
+            if (!options.length) return;
+            if (!isSelected(options[0])) {
+                log("检测到画质回退，重新接管");
+                hunt();
             }
         }, C.WATCH_INTERVAL);
     }
-
-    function toGiveUp(reason) {
-        state = "gaveup";
-        clearHunt();
-        if (bootTimer !== null) { clearInterval(bootTimer); bootTimer = null; }
-        if (watchTimer !== null) { clearInterval(watchTimer); watchTimer = null; }
-        if (observer) { observer.disconnect(); observer = null; }
-        closePanel();
-        log(reason);
-    }
-
-    function retryOrGiveUp(reason) {
-        clearHunt();
-        log(reason);
-        if (totalRounds >= C.MAX_ROUNDS_TOTAL) { toGiveUp("重试轮次用尽，保持当前画质"); return; }
-        state = "boot";
-        if (bootTimer !== null) clearInterval(bootTimer);
-        bootTimer = setTimeout(() => { bootTimer = null; toHunt("补检查"); }, 1200);
-    }
-
-    /* ---------- 主检测 ---------- */
-
-    function check() {
-        if (state !== "hunt") return;
-
-        const r = playerRoot();
-        if (r !== root) {
-            root = r;
-            if (observer) observer.disconnect();
-            observer = new MutationObserver(() => {
-                if (state !== "hunt" || pending) return;
-                pending = true;
-                setTimeout(() => { pending = false; check(); }, 60);
-            });
-            observer.observe(root, { childList: true, subtree: true });
-        }
-
-        const m = marker();
-        if (!m) {
-            if (Date.now() > deadline) retryOrGiveUp("未找到画质控件");
+    function hunt() {
+        if (stopped) return;
+        if (rounds >= C.MAX_ROUNDS) {
+            stop("重试轮次用尽");
             return;
         }
-
-        const row = rowOf(m);
-        const list = qualityOptions(row);
-        const best = pickBest(row);
-        const shown = seenLabel(m);
-
-        if (best) wanted = norm(best.textContent);
-
-        const matched = !!wanted && shown === wanted && (!best || isSelected(best));
-        if (matched) {
-            if (!stableSince) stableSince = Date.now();
-            if (Date.now() - stableSince >= C.CONFIRM_STABLE) toConfirm(shown);
-            return;
-        }
+        rounds++;
+        state = "hunt";
+        clicks = 0;
+        opens = 0;
         stableSince = 0;
-
-        if (Date.now() > deadline) { retryOrGiveUp("本轮超时，未确认"); return; }
-
-        if (!list.length) {
-            if (opens < C.OPEN_ATTEMPTS && Date.now() - lastOpen >= C.OPEN_GAP) {
-                lastOpen = Date.now();
-                ownedRow = row;
-                openPanel(row, m);
+        clearInterval(huntTimer);
+        huntTimer = setInterval(check, C.HUNT_INTERVAL);
+        check();
+    }
+    function check() {
+        if (stopped || "hunt" !== state) return;
+        const row = currentRow();
+        if (!row) {
+            if (Date.now() > deadline) stop("等待画质控件超时");
+            return;
+        }
+        const panel = rowPanel(row);
+        const options = rowOptions(row);
+        if (!options.length) {
+            if (opens < C.OPEN_ATTEMPTS && Date.now() - lastOpen > C.OPEN_GAP) {
+                const opener = panelOpener(panel);
+                if (opener) {
+                    opener.click();
+                    ownedPanel = panel;
+                    lastOpen = Date.now();
+                    opens++;
+                    log("展开画质菜单");
+                }
             }
             return;
         }
-
-        if (!best) {
-            toGiveUp("所有画质选项均不可选（未登录或无权限）");
+        const best = options[0];
+        wanted = norm(best.textContent);
+        if (isSelected(best)) {
+            if (!stableSince) stableSince = Date.now();
+            if (Date.now() - stableSince >= C.CONFIRM_STABLE) toWatch();
             return;
         }
-
-        const video = (root || document).querySelector("video#__video2")
-            || (root || document).querySelector("video");
-        const ready = !!video && video.readyState >= 2;
-        if (!ready && Date.now() < deadline - C.HUNT_TTL / 2) return;   // 未就绪先等，后半程豁免
-
-        if (clicks >= C.CLICKS_PER_ROUND) { retryOrGiveUp("已达点击上限，未确认"); return; }
+        stableSince = 0;
+        const video = currentVideo();
+        if (!video || video.readyState < 2) return;
+        if (clicks >= C.CLICKS_PER_ROUND) {
+            if (Date.now() - lastClick >= 5000) hunt();
+            return;
+        }
         if (Date.now() - lastClick < C.CLICK_GAP) return;
-
-        lastClick = Date.now(); clicks++;
-        structure = list[0] && list[0].tagName === "LI" ? "ul>li" : "flat";
-        log(`点击最高画质：${wanted || "(未知)"}（第 ${clicks} 次，结构 ${structure}）`);
+        lastClick = Date.now();
+        clicks++;
+        log("选择：" + wanted);
         best.click();
     }
+    function onUserClick(event) {
+        if (stopped || !event.isTrusted || !(event.target instanceof Element)) return;
+        const item = event.target.closest("li");
+        if (!item) return;
+        const options = rowOptions(currentRow());
+        if (options.length && item.parentElement === options[0].parentElement) stop("检测到手动选择画质");
+    }
+    function onPlaying() {
+        if (!stopped && "hunt" !== state) hunt();
+    }
+    function onPageHide() {
+        stop("页面卸载");
+    }
 
-    /* ---------- 事件 ---------- */
-
-    document.addEventListener("click", event => {
-        if (state === "gaveup" || !event.isTrusted || !(event.target instanceof Element)) return;
-        const el = event.target.closest("li, [role='option']");
-        if (!el) return;
-        const row = ownedRow || (marker() ? rowOf(marker()) : null);
-        const first = qualityOptions(row)[0];
-        if (first && el.parentElement === first.parentElement) {
-            toGiveUp("检测到手动选择画质，停止自动切换");
-        }
-    }, true);
-
-    document.addEventListener("playing", () => {
-        if (state === "boot" && marker()) toHunt("播放器已开始播放");
-    }, true);
-
-    window.addEventListener("pagehide", () => {
-        if (state !== "gaveup") { clearHunt(); if (observer) observer.disconnect(); }
-    }, { once: true });
-
-    toBoot();
+    document.addEventListener("click", onUserClick, true);
+    document.addEventListener("playing", onPlaying, true);
+    window.addEventListener("pagehide", onPageHide, { once: true });
+    hunt();
 }
 
 // 提前启动：不等 initRouter 的 1 秒轮询 + 1.5 秒延时；单例保证 init() 再调用时不会重复。
