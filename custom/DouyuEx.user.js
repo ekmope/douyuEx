@@ -21,7 +21,6 @@
 // @match        *://www.douyu.com/member/cp/getFansBadgeList
 // @match        *://yuba.douyu.com/*
 // @match        *://v.douyu.com/*
-// @match        *://cz.douyu.com/*
 // @match        *://www.douyu.com/directory/myFollow*
 // @require      https://registry.npmmirror.com/flv.js/1.6.2/files/dist/flv.min.js
 // @require      https://registry.npmmirror.com/three/0.80.0/files/build/three.min.js
@@ -34,19 +33,12 @@
 // @grant        GM_getValue
 // @grant        GM_listValues
 // @grant        GM_deleteValue
-// @grant        GM_cookie
 // @grant        GM_registerMenuCommand
 // @grant        unsafeWindow
 // @connect      douyucdn.cn
 // @connect      douyu.com
-// @connect      122.51.5.63
-// @connect      bojianger.com
-// @connect      greasyfork.org
 // @connect      bilibili.com
 // @connect      huya.com
-// @connect      jsdelivr.net
-// @connect      fz996.com
-// @connect      toubang.tv
 // ==/UserScript==
 function init() {
     initPkg_Shield_RemoveRepeatedDanmaku_ScriptHook();
@@ -106,98 +98,7 @@ function initStyles() {
     let style = document.createElement("style");
     style.appendChild(document.createTextNode(`
         body{position:relative;}
-        #ex-accountList-wrap {
-    left: -152px;
-    top: -16px;
-    /* max-height: 330px;
-    overflow-y: scroll;
-    scrollbar-width: none;
-    -ms-overflow-style: none; */
-    -webkit-transition: all .2s cubic-bezier(.22,.58,.12,.98);
-    -o-transition: all cubic-bezier(.22,.58,.12,.98) .2s;
-    -moz-transition: all cubic-bezier(.22,.58,.12,.98) .2s;
-    transition: all .2s cubic-bezier(.22,.58,.12,.98);
-    -webkit-transform-origin: 80% 0;
-    -moz-transform-origin: 80% 0;
-    -ms-transform-origin: 80% 0;
-    -o-transform-origin: 80% 0;
-    transform-origin: 80% 0;
-    -webkit-animation: scale-in-ease .5s cubic-bezier(.22,.58,.12,.98);
-    -moz-animation: scale-in-ease cubic-bezier(.22,.58,.12,.98) .5s;
-    -o-animation: scale-in-ease cubic-bezier(.22,.58,.12,.98) .5s;
-    animation: scale-in-ease .5s cubic-bezier(.22,.58,.12,.98);
-}
-
-/* #ex-accountList-wrap::-webkit-scrollbar {
-    display: none;
-} */
-
-.ex-accountList-item {
-    padding: 10px;
-    display: flex;
-    border-radius: 10px;
-    align-items: center;
-}
-.ex-accountList-item:hover {
-    background-color: rgb(244,244,244);
-}
-
-#ex-accountList-iframe {
-    display: none;
-}
-#ex-accountList-iframe2 {
-    display: none;
-}
-
-#ex-accountList-item-add {
-    padding: 10px;
-    text-align: center;
-    margin-bottom:0px;
-    border-radius: 10px;
-}
-
-#ex-accountList-item-add:hover {
-    background-color: rgb(244,244,244);
-}
-
-.ex-accountList-item__imgWrap {
-    flex: 0 0 25%;
-}
-
-.ex-accountList-item__img {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-}
-
-.ex-accountList-item__name {
-    line-height: 50px;
-    flex: 0 0 55%;
-}
-
-.ex-accountList-item__btn {
-    height: 30px;
-    width: 50px;
-    border-radius: 10px;
-    align-items: center;
-    flex: auto;
-    text-align: center;
-    line-height: 28px;
-    color: white;
-    background-color: rgb(245,108,108);
-}
-
-.ex-accountList-item__btn:hover {
-    background-color: rgb(247,137,137);
-}
-
-#ex-accountList-icon:hover > #ex-accountList-wrap {
-    display: block;
-}
-
-#ex-accountList-content {
-    background-color: white;
-}#ex-audio-line {
+#ex-audio-line {
     cursor: pointer;
 }
 
@@ -783,10 +684,6 @@ function initStyles() {
     color: #333;
 }
 
-#Ex_EnterYuba {
-    width: 100%;
-}
-
 .Title-anchorPic-bottom i{
     display: none !important;
 }
@@ -871,55 +768,6 @@ function initStyles() {
 
 .comment-dzjy-container > div {
   z-index: 99 !important;
-}#ex-camera {
-    background: rgba(0,0,0,0.7);
-    position: absolute;
-    right: 20px;
-    bottom: 240px;
-    z-index: 10;
-    width: 60px;
-    height: 60px;
-    cursor: pointer;
-    -webkit-border-radius: 50%;
-    -moz-border-radius: 50%;
-    border-radius: 50%;
-    cursor: pointer;
-    display: none;
-    justify-content: center;
-    align-items: center;
-    border: 2px solid #2d2c2c;
-    box-sizing: border-box;
-}
-
-#ex-camera:hover > svg > path {
-    fill: rgb(252, 199, 84);
-}
-
-#ex-camera:active > svg > path {
-    fill: rgb(253, 60, 60);
-}
-
-#ex-camera-close {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    width: 20px;
-    height: 20px;
-    background: rgba(0,0,0,0.8);
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    color: #fff;
-    font-size: 12px;
-    line-height: 1;
-    border: 1px solid rgba(255,255,255,0.3);
-    z-index: 11;
-}
-
-#ex-camera-close:hover {
-    background: rgba(253, 60, 60, 0.9);
 }
 #ex-cinema:hover > .cinema__wrap {
     display: block;
@@ -2042,25 +1890,6 @@ function openPage(url, b = true) {
     GM_openInTab(url, {
         active: b
     });
-}
-
-function closePage() {
-    if (-1 != navigator.userAgent.indexOf("Firefox") || -1 != navigator.userAgent.indexOf("Chrome")) {
-        window.location.href = "about:blank";
-        window.close();
-    } else {
-        window.opener = null;
-        window.open("", "_self");
-        window.close();
-    }
-}
-
-function getQueryString(name) {
-    let reg = new RegExp("(^|&)" + name + "=([^&]*)(&|$)", "i");
-    if (window.location.hash.indexOf("?") < 0) return null;
-    let r = window.location.hash.split("?")[1].match(reg);
-    if (null != r) return decodeURIComponent(r[2]);
-    return null;
 }
 
 function dateFormat(fmt, date) {
@@ -5467,8 +5296,6 @@ function getTreasure(roomid, rpid, deviceid, idName) {
     });
 }
 
-let myFansBadgeList = [];
-
 const MONTH_COST_CACHE_KEY = "ExSave_MonthCost";
 
 const MONTH_COST_SEE_STATUS_KEY = "ExSave_MonthCost_SeeStatus";
@@ -7695,13 +7522,6 @@ function removeDanmakuBackground() {
   `);
 }
 
-getLocalIsRemoveDanmakuImage();
-
-function getLocalIsRemoveDanmakuImage() {
-    const ret = localStorage.getItem("ExSave_isRemoveDanmakuImage");
-    return ret ? 1 === Number(ret) : false;
-}
-
 let isRemoveEnterBarrage = getLocalIsRemoveEnterBarrage();
 
 function initPkg_Shield_RemoveEnter() {
@@ -8106,8 +7926,6 @@ function initPkg_Sign_Main(isAll) {
     initPkg_Sign_ActqzsUserTask();
     initPkg_Sign_ReadPosts();
     initPkg_Sign_Follow();
-    initPkg_Sign_FansTree();
-    initPkg_Sign_SuperFans();
     initPkg_Sign_AnchorStar();
 }
 
@@ -8304,33 +8122,6 @@ function signClient() {
     });
 }
 
-async function initPkg_Sign_FansTree() {
-    for (let i = 0; i < myFansBadgeList.length; i++) {
-        const roomId = myFansBadgeList[i];
-        let ret = await signRoomTree(roomId);
-        if (0 !== ret.error) showMessage(`【粉丝家园】` + roomId + ret.msg, "error"); else showMessage(`【粉丝家园】${roomId}签到成功！`, "success");
-    }
-}
-
-function signRoomTree(rid) {
-    return new Promise((resolve, reject) => {
-        fetch("https://www.douyu.com/japi/interactnc/web/fanshome/sign", {
-            method: "POST",
-            mode: "no-cors",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: `ctn=${getCCN()}&rid=` + rid
-        }).then(res => res.json()).then(ret => {
-            resolve(ret);
-        }).catch(err => {
-            console.log("请求失败!", err);
-            reject(err);
-        });
-    });
-}
-
 async function initPkg_Sign_Follow() {
     const room_id = "3186571";
     await followRoom(room_id);
@@ -8456,33 +8247,6 @@ function signRoom(r) {
             aid: "android1"
         },
         onload: function(response) {}
-    });
-}
-
-async function initPkg_Sign_SuperFans() {
-    for (let i = 0; i < myFansBadgeList.length; i++) {
-        const roomId = myFansBadgeList[i];
-        let ret = await signSuperFans(roomId);
-        if (0 !== ret.error); else showMessage(`【钻粉联赛签到】${roomId}签到成功！`, "success");
-    }
-}
-
-function signSuperFans(rid) {
-    return new Promise((resolve, reject) => {
-        fetch("https://www.douyu.com/japi/interactnc/web/dfansact/userSign", {
-            method: "POST",
-            mode: "no-cors",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: `ctn=${getCCN()}&rid=` + rid
-        }).then(res => res.json()).then(ret => {
-            resolve(ret);
-        }).catch(err => {
-            console.log("请求失败!", err);
-            reject(err);
-        });
     });
 }
 
