@@ -1,3 +1,13 @@
+> **本仓库说明（个人定制分支）**
+> 本仓库 fork 自 [qianjiachun/douyuEx](https://github.com/qianjiachun/douyuEx)，用于存放个人定制构建：
+> - 构建产物：[`custom/DouyuEx.user.js`](custom/DouyuEx.user.js)
+> - 改动摘要：[`custom/README.md`](custom/README.md)
+> - 与上游差异：[`docs/`](docs/)
+>
+> 以下为上游原始说明，未作改动。
+
+---
+
 > [!CAUTION]
 > **因斗鱼要求，2026-8-7起，DouyuEx 插件将无限期停止更新与发布，并关闭所有下载渠道。**
 

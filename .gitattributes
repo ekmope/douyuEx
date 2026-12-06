@@ -1,0 +1,3 @@
+# 定制构建按原样存储，避免行尾被改写
+custom/*.user.js -text
+*.md text eol=lf

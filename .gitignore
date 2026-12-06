@@ -4,3 +4,19 @@ rules.txt
 更新步骤.txt
 CICD.bat.lnk
 .cursor
+
+# ---- 定制分支补充 ----
+# 本地工作与会话数据
+.workbuddy/
+.snap/
+# 临时下载的上游源码
+_sign/
+# 备份与上游参考快照
+*.bak.txt
+DouyuEx-斗鱼直播间增强插件-2026.12.04.02.txt
+# 根目录工作副本（正式入库位置为 custom/ 与 docs/）
+DouyuEx-斗鱼直播间增强插件-2026.12.06.js
+DouyuEx-1107与1204差异对比.md
+# 系统文件
+.DS_Store
+Thumbs.db
