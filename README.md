@@ -1,8 +1,20 @@
-> **本仓库说明（个人定制分支）**
-> 本仓库 fork 自 [qianjiachun/douyuEx](https://github.com/qianjiachun/douyuEx)，用于存放个人定制构建：
+> **本仓库说明（AI 辅助修改 · 个人自用）**
+>
+> 本仓库 fork 自 [qianjiachun/douyuEx](https://github.com/qianjiachun/douyuEx)，由 **AI 助手在人工指令下修改**，仅作个人自用与备份，**不是上游官方版本**。
+>
+> **原作者**：小淳（qianjiachun）；**本仓库修改**：ekmope。上游署名与许可证声明均原样保留。
+>
 > - 构建产物：[`custom/DouyuEx.user.js`](custom/DouyuEx.user.js)
 > - 改动摘要：[`custom/README.md`](custom/README.md)
 > - 与上游差异：[`docs/`](docs/)
+> - 许可证：[`LICENSE`](LICENSE)（MIT，含上游署名）
+>
+> **免责声明**
+>
+> 1. 所有改动由 AI 生成并经人工确认，可能存在未被发现的缺陷，**不提供任何形式的兼容性承诺或技术支持**；
+> 2. 本仓库不跟随上游更新，也不保证与斗鱼当前页面结构兼容；
+> 3. 使用第三方脚本可能违反斗鱼用户协议，使用风险由使用者自行承担；
+> 4. 如需稳定版本，请使用上游项目或自行审查代码后再使用。
 >
 > 以下为上游原始说明，未作改动。
 
@@ -12,16 +24,16 @@
 > **因斗鱼要求，2026-8-7起，DouyuEx 插件将无限期停止更新与发布，并关闭所有下载渠道。**
 
 <p align="center">
-    <a href="https://github.com/qianjiachun/douyuEx">
+    <a href="https://github.com/ekmope/douyuEx">
         <img src="https://s4.ax1x.com/2021/12/23/TGMxk8.png" width="150" height="150"/>
     </a>
     <h3 align="center">DouyuEx</h3>
     <br>
     <p align="center">
-        <a href="https://github.com/qianjiachun/douyuEx"><img src="https://img.shields.io/github/languages/code-size/qianjiachun/douyuEx?color=blueviolet"></a>
-        <a href="https://github.com/qianjiachun/douyuEx"><img src="https://img.shields.io/github/stars/qianjiachun/douyuEx?color=green"></a>
-        <a href="https://github.com/qianjiachun/douyuEx"><img src="https://img.shields.io/github/commit-activity/m/qianjiachun/douyuEx?color=9cf"></a>
-        <a href="https://github.com/qianjiachun/douyuEx"><img src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+        <a href="https://github.com/ekmope/douyuEx"><img src="https://img.shields.io/github/languages/code-size/ekmope/douyuEx?color=blueviolet"></a>
+        <a href="https://github.com/ekmope/douyuEx"><img src="https://img.shields.io/github/stars/ekmope/douyuEx?color=green"></a>
+        <a href="https://github.com/ekmope/douyuEx"><img src="https://img.shields.io/github/commit-activity/m/ekmope/douyuEx?color=9cf"></a>
+        <a href="https://github.com/ekmope/douyuEx"><img src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
     </p>
     <p align="center">
        Powerful Plugin For DouyuWeb<br>
@@ -58,7 +70,8 @@
 - 代码可供互联网的同好们参考研究，**引用请注明出处**
 - 喜欢本插件的用户不妨点一下收藏或推荐给朋友，有建议或BUG请提交在greasyfork或github
 - 本插件仅为提高日常观看体验，不做薅羊毛/恶性竞争等功能
-- 作者：小淳 / QQ：189964430 / 交流Q群：977387881
+- 原作者：小淳（qianjiachun）
+- 本仓库修改：ekmope，改动摘要见 [custom/README.md](custom/README.md)
 
 ### 💎功能
 [功能介绍](https://html.douyuex.com/introduction/)
@@ -71,7 +84,7 @@
 --------------------------------------------------
 
 ## ⚙如何维护与编译
-[项目地址](https://github.com/qianjiachun/douyuEx)
+[项目地址](https://github.com/ekmope/douyuEx)
 
 1. 在`./src`下修改代码
 2. `npm run build`

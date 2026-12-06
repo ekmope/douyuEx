@@ -1,5 +1,11 @@
 # 定制构建说明
 
+## 署名
+
+- 原作者：小淳（qianjiachun），上游项目 <https://github.com/qianjiachun/douyuEx>
+- 本仓库修改：ekmope
+- 内置第三方组件版权归各自作者，例如 `PostbirdAlertBox`（Author: Postbird, MIT）
+
 - 文件：`DouyuEx.user.js`
 - 版本：`2026.12.06`
 - 基线：本地 `2026.11.07` 定制版（源自上游旧构建）

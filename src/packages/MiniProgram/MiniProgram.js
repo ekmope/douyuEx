@@ -22,8 +22,7 @@ function MiniProgram_insertModal() {
 	a.className = "miniprogram__panel";
     a.innerHTML = `
 		<div class="miniprogram__wrap">
-			<div>DouyuEx移动端上线啦</div><div>微信扫码或<b>搜索DouyuEx</b></div><div>↓ 即刻体验 ↓</div>
-			<img style="width: 200px;height: 200px;" src="https://qianjiachun.github.io/DouyuEx/DouyuExQRCode.jpg">
+			<div>该模块已停用</div>
 		</div>
 		<div class="miniprogram__triangle"></div>
     `;
